@@ -40,6 +40,12 @@ public sealed record ReportFeature(string Folder, string Subject, string Databas
         $"`{TestDatabase.RequiredDatabaseName}` for the `UserService` tests (users emptied before each test; made-up passwords only, "
         + "never the real seed secrets); the controller attribute tests use no database",
         "`UserService.SeedAsync` and `UserService.LogInAsync`, and the `[Authorize]` / `[AllowAnonymous]` attributes on the controllers.");
+
+    public static readonly ReportFeature RolePageRestrictions = new(
+        "role-page-restrictions",
+        "automated Role page restriction tests",
+        "none: the controller attribute tests make no HTTP calls and use no database",
+        "the `[Authorize]` (with its Roles) and `[AllowAnonymous]` attributes on the controllers and their actions, read by reflection.");
 }
 
 /// <summary>

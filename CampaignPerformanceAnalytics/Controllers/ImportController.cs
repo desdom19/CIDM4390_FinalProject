@@ -5,8 +5,9 @@ using CampaignPerformanceAnalytics.Services;
 
 namespace CampaignPerformanceAnalytics.Controllers;
 
-// On the whole controller, so the CSV import POST needs a logged-in User as well as the page.
-[Authorize]
+// On the whole controller, so the CSV import POST needs the Admin Role as well as the page.
+// A logged-out visitor goes to the login page; a logged-in Marketer goes to the Access Denied page.
+[Authorize(Roles = RoleValues.Admin)]
 // no-store, so pressing Back after logging out can't show a saved copy of the page.
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ImportController : Controller

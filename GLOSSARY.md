@@ -39,7 +39,7 @@ _Avoid_: Losing campaign, failed campaign
 ### People and access
 
 **User**:
-A person who can log in to see the dashboard and import campaign data. Every User has exactly one Role.
+A person who can log in to see the dashboard; what else they can do depends on their Role. Every User has exactly one Role.
 _Avoid_: Account, login (as a noun), member
 
 **Role**:
@@ -47,11 +47,11 @@ What kind of User someone is: Marketer or Admin.
 _Avoid_: Permission, type, level
 
 **Marketer**:
-A User who works with campaign data. For now a Marketer can do everything an Admin can.
+A User who views campaign performance on the Dashboard. A Marketer cannot import campaign data.
 _Avoid_: Analyst, standard user
 
 **Admin**:
-A User who administers the app. For now an Admin can do everything a Marketer can.
+A User who views the Dashboard and is the only kind of User who can import campaign data.
 _Avoid_: Administrator, superuser
 
 **Log in / Log out**:

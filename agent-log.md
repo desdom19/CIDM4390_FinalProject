@@ -209,7 +209,7 @@ Tests:
 Claude Agentic Coding was used to generate a users SQL table, password hashing, seeded marketer and admin users, a login page with username and password inputs, cookie authentication, protected Dashboard and Import CSV pages, a nav bar displaying the user logged in, a log out link, error-handling for empty or invalid username and password submissions, error-handling for an unavailable database, and automated tests.
 
 **Process used:** 
-The grill-with-docs process was used to turn PBI 7 into a spec and four tickets (the 4th ticket was a manual check and a log in, log out sequence diagram reserved for the developer). This was followed by a ticket-by-ticket implementation process that was verified one at a time. This created a users table in campaign_analytics_test databases after the developer approved the SQL script, as well as code that created a login page with username and password inputs, cookie authentication, protected Dashboard and Import CSV pages, a nav bar displaying the user logged in, a log out link, error-handling for empty or invalid username and password submissions, error-handling for an unavailable database, and automated tests.
+The grill-with-docs process was used to turn PBI 7 into a spec and four tickets (the 4th ticket was a manual check by the developer). The developer created the sequence diagram in login-logout-flow.md and updated agent-log.md. This was followed by a ticket-by-ticket implementation process that was verified one at a time. This created a users table in campaign_analytics_test databases after the developer approved the SQL script, as well as code that created a login page with username and password inputs, cookie authentication, protected Dashboard and Import CSV pages, a nav bar displaying the user logged in, a log out link, error-handling for empty or invalid username and password submissions, error-handling for an unavailable database, and automated tests.
 
 **What it generated:** 
 
@@ -251,7 +251,6 @@ Tests:
     - Ensured that a wrong password, an unknown username, a password in different capitalization were all refused
     - Ensured that empty username or password inputs were refused
     - Ensured that if the database was down, a user would get Unavailable instead of a crash
-    - 
     - Checked that the Dashboard and Import pages were protected and unavailable if a user was not logged in
 
 - Manual tests ran by the developer and did the following:
@@ -278,3 +277,53 @@ Tests:
     - One page was missed at first: the "file too large" error page is made by a filter before the controller runs, so it needed the same fix added on its own. It was learned here that a rule on a controller only covers requests that actually reach the controller. If a filter stops the request, the rule must be added to the filter too.
 
 
+## PBI 8 Agent log
+
+**Tool:** 
+Claude Agentic Coding was used to implement page restrictions based on a user's role. Logged out users have access to Home and Privacy, marketers have access to Home, Privacy, and Dashboard, and admins have access to Home, Privacy, Dashboard, and Import CSV. Marketers that attempt to access the Import CSV page are redirected to an Access Denied page that prompts an error message and offers a return back to the Dashboard page; this was a feature also implemented by Claude. 
+
+**Process used:** 
+The grill-with-docs process was used to turn PBI 8 into a spec and three tickets (the 3rd check was a manual check on each page's access based on user role). The developer wrote role-page-access-table.md and updated agent-log.md. This was followed by a ticket-by-ticket implementation process that was verified one at a time. This created restrictions on pages based on a user's role, an access denied page for marketers attempting to access Import CSV, and automated tests.
+
+**What it generated:** 
+
+Spec and tickets:
+- spec.md: the PBI 8 spec.
+- issues/01-tracer-bullet-admin-only-import-and-access-denied-page.md
+- issues/02-automated-role-access-tests-and-verification-report.md
+- issues/03-final-manual-check.md
+- verification-report-tests.md
+- verification-report-manual.md
+- images/AdminAccessDashboard.png, images/AdminImportOpen.png, images/AdminAccessImport.png, images/MarketerAccessDashboard.png, images/MarketerDeniedAccessImport.png and images/NoAccessToDashOrImport.png
+
+App Code:
+- Models/Role.cs
+- Controllers/ImportController.cs
+- Controllers/AccountController.cs
+- Program.cs
+- Views/Account/AccessDenied.cshtml
+
+Tests:
+- ControllerAccessTests.cs
+- VerificationReport.cs
+
+**How the role-based page access restrictions were checked:** 
+- Automatic tests did the following:
+    - Checked that only an admin can open the Import CSV page or import a file
+    - Checked that the admin role name matches the one saved in the database exactly
+    - Checked that any user that is logged in can open the dashboard (marketers and admins)
+
+- Manual tests run by the developer did the following:
+    - Checked that an admin can open the Dashboard page
+    - Checked that an admin can open the Import CSV page and import a CSV
+    - Checked that a marketer can open the Dashboard page
+    - Checked that a marketer attempting to open the Import CSV page is routed to the Access Denied page
+    - Checked that there is an error message with a button to return to the Dashboard page on the Access Denied page
+    - Checked that a user that is logged out is routed back to the login page if they try to access the Dashboard or Import CSV page
+
+**Decisions made:** 
+- It was suggested that a marketer user have the Import CSV tab permanently removed from their website view. The developer decided against this, as keeping it would allow the marketer to view the error message and understand their role boundaries.
+
+**What was learned:** 
+- If a user's role is changed in the database, they need to log out and back in before the change takes effect.
+- A capital-letter typo can accidentally lock an admin out, but this can be prevented by saving the role name in one place in the code which stops a typo like "Admin" vs "admin".

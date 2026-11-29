@@ -1,5 +1,6 @@
 using System.Reflection;
 using CampaignPerformanceAnalytics.Controllers;
+using CampaignPerformanceAnalytics.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Xunit.Abstractions;
@@ -7,9 +8,10 @@ using Xunit.Abstractions;
 namespace CampaignPerformanceAnalytics.Tests;
 
 /// <summary>
-/// Which pages need a logged-in User, read from the [Authorize] and [AllowAnonymous] attributes on the
-/// controllers and their actions. No HTTP calls are made and no database is used; the tests stay
-/// in the "Test database" collection only so that their checks are recorded in the login-logout report.
+/// Which pages need a logged-in User, and which Role, read from the [Authorize] and [AllowAnonymous]
+/// attributes on the controllers and their actions. No HTTP calls are made and no database is used; the
+/// tests stay in the "Test database" collection only so that their checks are recorded in the
+/// login-logout and role-page-restrictions reports.
 /// </summary>
 [Collection(TestDatabaseCollection.Name)]
 public sealed class ControllerAccessTests(VerificationReport report, ITestOutputHelper output)
@@ -45,6 +47,125 @@ public sealed class ControllerAccessTests(VerificationReport report, ITestOutput
         }
         checks.AssertAll();
     }
+
+    [Fact]
+    public void Every_Import_action_needs_the_Admin_Role()
+    {
+        var checks = report.StartTest(ReportFeature.RolePageRestrictions, "02",
+            "Every Import action, GET and POST, needs the Admin Role", output);
+        try
+        {
+            var actions = Actions(typeof(ImportController)).ToList();
+            // The page and the import submit: both must exist so neither escapes the check below.
+            checks.SequenceEqual("Import action verbs", ["GET", "POST"], actions.Select(Verb).Order(StringComparer.Ordinal));
+            foreach (var action in actions)
+            {
+                var name = Describe(typeof(ImportController), action);
+                checks.Equal($"{name} needs a logged-in User", true, NeedsLoggedInUser(typeof(ImportController), action));
+                checks.SequenceEqual($"{name} needs Roles", ["admin"], RolesNeeded(typeof(ImportController), action));
+            }
+        }
+        catch (Exception ex)
+        {
+            checks.Stopped(ex);
+            throw;
+        }
+        checks.AssertAll();
+    }
+
+    [Fact]
+    public void The_Role_on_the_Import_controller_is_the_stored_Admin_value()
+    {
+        var checks = report.StartTest(ReportFeature.RolePageRestrictions, "02",
+            "The Role named on the Import controller is the stored value for Role.Admin, casing included", output);
+        try
+        {
+            var named = typeof(ImportController).GetCustomAttributes(inherit: true).OfType<IAuthorizeData>()
+                .Select(a => a.Roles).ToList();
+            // Ordinal comparison: "Admin" is a different Role from the stored "admin".
+            checks.SequenceEqual("Roles named on the Import controller", [Role.Admin.ToValue()], named);
+        }
+        catch (Exception ex)
+        {
+            checks.Stopped(ex);
+            throw;
+        }
+        checks.AssertAll();
+    }
+
+    [Fact]
+    public void Every_Dashboard_action_needs_a_logged_in_User_and_no_Role()
+    {
+        var checks = report.StartTest(ReportFeature.RolePageRestrictions, "02",
+            "Every Dashboard action needs a logged-in User and no particular Role", output);
+        try
+        {
+            var actions = Actions(typeof(DashboardController)).ToList();
+            checks.Equal("Dashboard has at least one action", true, actions.Count > 0);
+            foreach (var action in actions)
+            {
+                var name = Describe(typeof(DashboardController), action);
+                checks.Equal($"{name} needs a logged-in User", true, NeedsLoggedInUser(typeof(DashboardController), action));
+                checks.SequenceEqual($"{name} needs Roles", [], RolesNeeded(typeof(DashboardController), action));
+                // A policy could name a Role too, so none may be set.
+                checks.SequenceEqual($"{name} needs policies", [], PoliciesNeeded(typeof(DashboardController), action));
+            }
+        }
+        catch (Exception ex)
+        {
+            checks.Stopped(ex);
+            throw;
+        }
+        checks.AssertAll();
+    }
+
+    [Fact]
+    public void The_Access_Denied_action_does_not_need_a_logged_in_User()
+    {
+        var checks = report.StartTest(ReportFeature.RolePageRestrictions, "02",
+            "The Access Denied action does not need a logged-in User", output);
+        try
+        {
+            var actions = Actions(typeof(AccountController)).Where(a => a.Name == nameof(AccountController.AccessDenied)).ToList();
+            checks.SequenceEqual("Account Access Denied action verbs", ["GET"], actions.Select(Verb));
+            foreach (var action in actions)
+            {
+                checks.Equal($"{Describe(typeof(AccountController), action)} needs a logged-in User", false,
+                    NeedsLoggedInUser(typeof(AccountController), action));
+            }
+        }
+        catch (Exception ex)
+        {
+            checks.Stopped(ex);
+            throw;
+        }
+        checks.AssertAll();
+    }
+
+    /// <summary>
+    /// Every Role named by an [Authorize] on the action or its controller, sorted. Empty when no Role is
+    /// needed. Each attribute's Roles text is listed whole, so "admin,marketer" or a second attribute shows up.
+    /// </summary>
+    private static IEnumerable<string> RolesNeeded(Type controller, MethodInfo action) =>
+        controller.GetCustomAttributes(inherit: true).Concat(action.GetCustomAttributes(inherit: true))
+            .OfType<IAuthorizeData>()
+            .Select(a => a.Roles)
+            .Where(r => !string.IsNullOrEmpty(r))
+            .Select(r => r!)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+    /// <summary>Every policy named by an [Authorize] on the action or its controller, sorted.</summary>
+    private static IEnumerable<string> PoliciesNeeded(Type controller, MethodInfo action) =>
+        controller.GetCustomAttributes(inherit: true).Concat(action.GetCustomAttributes(inherit: true))
+            .OfType<IAuthorizeData>()
+            .Select(a => a.Policy)
+            .Where(p => !string.IsNullOrEmpty(p))
+            .Select(p => p!)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+    private static string Verb(MethodInfo action) => action.GetCustomAttribute<HttpPostAttribute>() is not null ? "POST" : "GET";
 
     /// <summary>The controller's public action methods, as MVC finds them.</summary>
     private static IEnumerable<MethodInfo> Actions(Type controller) =>
