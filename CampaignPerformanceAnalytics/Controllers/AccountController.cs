@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CampaignPerformanceAnalytics.Controllers;
 
 /// <summary>
-/// The login page. Named AccountController to follow the ASP.NET convention for the login path;
+/// The login page, log out, and the Access Denied page. Named AccountController to follow the ASP.NET convention for the login path;
 /// everywhere else the app says "User" and "log in".
 /// </summary>
 public class AccountController : Controller
@@ -57,7 +57,7 @@ public class AccountController : Controller
         var identity = new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.Name, result.Username!),
-                // Kept in the cookie, as "marketer" or "admin", for a later PBI to limit access by.
+                // Kept in the cookie, as "marketer" or "admin"; [Authorize(Roles = ...)] checks pages against it.
                 new Claim(ClaimTypes.Role, result.Role!.Value.ToValue()),
             ],
             CookieAuthenticationDefaults.AuthenticationScheme);
@@ -79,6 +79,25 @@ public class AccountController : Controller
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction(nameof(Login));
+    }
+
+    /// <summary>
+    /// Where a logged-in User without the Role a page needs is sent. Open to anyone, so the redirect
+    /// here can never loop; a visitor who isn't logged in goes to the login page instead. Any ReturnUrl
+    /// added by the redirect is ignored. no-store, like the pages it stands in for.
+    /// </summary>
+    [HttpGet]
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult AccessDenied()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
     }
 
     private static string MessageFor(LogInOutcome outcome) => outcome switch

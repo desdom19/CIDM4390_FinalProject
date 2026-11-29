@@ -22,6 +22,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
+        // A logged-in User without the Role a page needs (a Marketer opening Import CSV) is sent here.
+        options.AccessDeniedPath = "/Account/AccessDenied";
         // Logged out after 30 minutes without activity.
         options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
         options.SlidingExpiration = true;
