@@ -6,3 +6,5 @@
 | Privacy |  ✅ |  ✅ |  ✅ |
 | Dashboard |  ❌ |  ✅ |  ✅ |
 | Import CSV | ❌ | ❌ |  ✅ |
+| Campaigns |  ❌ |  ✅ |  ✅ |
+| Campaign Details |  ❌ |  ✅ |  ✅ |
