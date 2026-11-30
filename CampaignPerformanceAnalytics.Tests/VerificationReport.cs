@@ -52,7 +52,8 @@ public sealed record ReportFeature(string Folder, string Subject, string Databas
         "automated Campaign List and Campaign Details tests",
         $"`{TestDatabase.RequiredDatabaseName}` for the `CampaignService` tests (results and campaigns emptied before each test; Channels untouched); "
         + "the `KpiFormatter` and controller attribute tests use no database",
-        "`CampaignService.GetCampaignListAsync`, whose dates are also passed through `KpiFormatter`, `KpiFormatter` on its own, "
+        "`CampaignService.GetCampaignListAsync` and `CampaignService.GetCampaignDetailsAsync`, whose dates, ROI Goals and totals "
+        + "are also passed through `KpiFormatter` and Channels through `ChannelDisplay`, `KpiFormatter` on its own, "
         + "and the `[Authorize]` attributes on the Campaigns controller and its actions, read by reflection.");
 }
 

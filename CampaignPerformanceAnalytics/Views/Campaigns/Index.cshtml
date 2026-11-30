@@ -22,8 +22,7 @@ else
                     <div class="fw-semibold">@campaign.Name</div>
                     <div class="small text-muted">@KpiFormatter.DateRange(campaign.StartDate, campaign.EndDate)</div>
                 </div>
-                @* Written out rather than built by asp-action, which gives an empty link until a Details action exists (ticket 02). *@
-                <a class="btn btn-outline-primary btn-sm" href="@Url.Content($"~/Campaigns/Details/{campaign.Id}")">View details</a>
+                <a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@campaign.Id">View details</a>
             </li>
         }
     </ul>

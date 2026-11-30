@@ -55,6 +55,19 @@ public sealed class KpiFormatterTests(VerificationReport report, ITestOutputHelp
             KpiFormatter.DateRange(startDate, endDate));
     }
 
+    // ROI Goal inputs are invariant-culture text; null stands for a Campaign with no ROI Goal set.
+    // Expected text comes from the campaign-details spec's table.
+    [Theory]
+    [InlineData(null, "Not set")]
+    [InlineData("0.25", "25.0%")]
+    [InlineData("-0.1", "-10.0%")]
+    [InlineData("0", "0.0%")]
+    public void Roi_Goal_is_Not_set_or_a_percentage_with_one_decimal(string? input, string expected)
+    {
+        decimal? value = input is null ? null : decimal.Parse(input, CultureInfo.InvariantCulture);
+        Check(ReportFeature.CampaignDetails, "02", $"ROI Goal {input ?? "null"}", expected, KpiFormatter.RoiGoal(value));
+    }
+
     /// <param name="sourceTicket">The dashboard-kpi-tiles ticket whose behaviour the test covers, e.g. "01".</param>
     private void Check(string sourceTicket, string title, string expected, string actual) =>
         Check(ReportFeature.DashboardKpiTiles, sourceTicket, title, expected, actual);

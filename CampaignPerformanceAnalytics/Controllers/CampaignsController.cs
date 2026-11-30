@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CampaignPerformanceAnalytics.Models;
 using CampaignPerformanceAnalytics.Services;
 
 namespace CampaignPerformanceAnalytics.Controllers;
@@ -22,5 +23,23 @@ public class CampaignsController : Controller
     public async Task<IActionResult> Index()
     {
         return View(await _campaignService.GetCampaignListAsync());
+    }
+
+    /// <summary>
+    /// One Campaign's Campaign Details page, at /Campaigns/Details/{id}. The ID is an int?, so a missing
+    /// or non-numeric ID binds as null; the service decides what a bad ID means.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Details(int? id)
+    {
+        var result = await _campaignService.GetCampaignDetailsAsync(id);
+        // Ticket 03 adds the not-found view and the database-failure message; until then a bare 404
+        // and a 500 stand in, so neither can be mistaken for a Campaign.
+        return result.Status switch
+        {
+            CampaignDetailsStatus.Found => View(result.Campaign),
+            CampaignDetailsStatus.NotFound => NotFound(),
+            _ => StatusCode(StatusCodes.Status500InternalServerError),
+        };
     }
 }

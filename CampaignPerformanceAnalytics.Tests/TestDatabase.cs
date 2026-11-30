@@ -49,20 +49,22 @@ public sealed class TestDatabase
 
     /// <summary>
     /// Inserts a Campaign straight into campaigns, on the Channel with the stored name <paramref name="channelName"/>
-    /// (e.g. "search"), for cases an import can't make. Returns its ID.
+    /// (e.g. "search"), for cases an import can't make, such as a set ROI Goal. Returns its ID.
     /// </summary>
-    public async Task<int> InsertCampaignAsync(string name, string channelName, DateOnly startDate, DateOnly endDate)
+    public async Task<int> InsertCampaignAsync(
+        string name, string channelName, DateOnly startDate, DateOnly endDate, decimal? roiGoal = null)
     {
         await using var connection = await OpenAsync();
         await using var command = new MySqlCommand(
             """
             INSERT INTO campaigns (campaign_name, start_date, end_date, roi_goal, channel_id)
-            SELECT @name, @start, @end, NULL, channel_id FROM channels WHERE channel_name = @channel;
+            SELECT @name, @start, @end, @roiGoal, channel_id FROM channels WHERE channel_name = @channel;
             """,
             connection);
         command.Parameters.AddWithValue("@name", name);
         command.Parameters.AddWithValue("@start", startDate);
         command.Parameters.AddWithValue("@end", endDate);
+        command.Parameters.AddWithValue("@roiGoal", roiGoal);
         command.Parameters.AddWithValue("@channel", channelName);
         var inserted = await command.ExecuteNonQueryAsync();
         if (inserted != 1)
@@ -70,6 +72,26 @@ public sealed class TestDatabase
             throw new InvalidOperationException($"No Channel named '{channelName}' to insert Campaign '{name}' on.");
         }
         return checked((int)command.LastInsertedId);
+    }
+
+    /// <summary>Inserts one Daily Result straight into results, for the Campaign with ID <paramref name="campaignId"/>.</summary>
+    public async Task InsertDailyResultAsync(int campaignId, StoredDailyResult result)
+    {
+        await using var connection = await OpenAsync();
+        await using var command = new MySqlCommand(
+            """
+            INSERT INTO results (result_date, spend, impressions, clicks, leads, revenue, campaign_id)
+            VALUES (@date, @spend, @impressions, @clicks, @leads, @revenue, @campaignId);
+            """,
+            connection);
+        command.Parameters.AddWithValue("@date", result.Date);
+        command.Parameters.AddWithValue("@spend", result.Spend);
+        command.Parameters.AddWithValue("@impressions", result.Impressions);
+        command.Parameters.AddWithValue("@clicks", result.Clicks);
+        command.Parameters.AddWithValue("@leads", result.Leads);
+        command.Parameters.AddWithValue("@revenue", result.Revenue);
+        command.Parameters.AddWithValue("@campaignId", campaignId);
+        await command.ExecuteNonQueryAsync();
     }
 
     /// <summary>Empties the users table. It has no link to the campaign tables.</summary>

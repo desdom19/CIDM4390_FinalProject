@@ -1,6 +1,6 @@
 # Verification report: automated log in and log out tests
 
-- Run: 2026-11-29 18:49:18
+- Run: 2026-11-29 19:00:58
 - Database: `campaign_analytics_test` for the `UserService` tests (users emptied before each test; made-up passwords only, never the real seed secrets); the controller attribute tests use no database
 - Seam: `UserService.SeedAsync` and `UserService.LogInAsync`, and the `[Authorize]` / `[AllowAnonymous]` attributes on the controllers.
 - Tests: 13 of 13 passed

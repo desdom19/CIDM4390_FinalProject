@@ -16,7 +16,7 @@ public static class RoiChart
         var leftOut = channels
             .Where(c => c.Roi is null)
             .OrderBy(c => c.Name, StringComparer.Ordinal)
-            .Select(c => DisplayName(c.Name))
+            .Select(c => ChannelDisplay.Name(c.Name))
             .ToList();
 
         // Only Channels with spend have an ROI to draw.
@@ -53,7 +53,7 @@ public static class RoiChart
                 var width = PercentOfScale(Math.Abs(c.Roi), scale);
                 // A positive bar starts at the zero line; a negative bar ends at it.
                 var left = isNegative ? zeroLine - width : zeroLine;
-                return new RoiBar(DisplayName(c.Channel.Name), KpiFormatter.Roi(c.Roi), isNegative, left, width);
+                return new RoiBar(ChannelDisplay.Name(c.Channel.Name), KpiFormatter.Roi(c.Roi), isNegative, left, width);
             })
             .ToList();
 
@@ -66,12 +66,6 @@ public static class RoiChart
     /// </summary>
     private static decimal PercentOfScale(decimal value, decimal scale) =>
         scale == 0 ? 0m : value / scale * 100;
-
-    /// <summary>The stored name with its first letter capitalised, e.g. "email" → "Email".</summary>
-    private static string DisplayName(string storedName) =>
-        storedName.Length == 0
-            ? storedName
-            : char.ToUpperInvariant(storedName[0]) + storedName[1..];
 }
 
 /// <summary>What the ROI by Channel chart area shows.</summary>
