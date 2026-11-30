@@ -45,6 +45,33 @@ public sealed class TestDatabase
 
     public UserService CreateUserService() => new(_connectionString);
 
+    public CampaignService CreateCampaignService() => new(_connectionString);
+
+    /// <summary>
+    /// Inserts a Campaign straight into campaigns, on the Channel with the stored name <paramref name="channelName"/>
+    /// (e.g. "search"), for cases an import can't make. Returns its ID.
+    /// </summary>
+    public async Task<int> InsertCampaignAsync(string name, string channelName, DateOnly startDate, DateOnly endDate)
+    {
+        await using var connection = await OpenAsync();
+        await using var command = new MySqlCommand(
+            """
+            INSERT INTO campaigns (campaign_name, start_date, end_date, roi_goal, channel_id)
+            SELECT @name, @start, @end, NULL, channel_id FROM channels WHERE channel_name = @channel;
+            """,
+            connection);
+        command.Parameters.AddWithValue("@name", name);
+        command.Parameters.AddWithValue("@start", startDate);
+        command.Parameters.AddWithValue("@end", endDate);
+        command.Parameters.AddWithValue("@channel", channelName);
+        var inserted = await command.ExecuteNonQueryAsync();
+        if (inserted != 1)
+        {
+            throw new InvalidOperationException($"No Channel named '{channelName}' to insert Campaign '{name}' on.");
+        }
+        return checked((int)command.LastInsertedId);
+    }
+
     /// <summary>Empties the users table. It has no link to the campaign tables.</summary>
     public Task EmptyUsersAsync() => ExecuteAsync("DELETE FROM users;");
 

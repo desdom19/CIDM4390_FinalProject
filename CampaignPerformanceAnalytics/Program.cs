@@ -15,6 +15,8 @@ builder.Services.AddScoped(services =>
 builder.Services.AddScoped(services =>
     new DashboardService(connectionString, services.GetRequiredService<ILogger<DashboardService>>()));
 builder.Services.AddScoped(services =>
+    new CampaignService(connectionString, services.GetRequiredService<ILogger<CampaignService>>()));
+builder.Services.AddScoped(services =>
     new UserService(connectionString, services.GetRequiredService<ILogger<UserService>>()));
 
 // A logged-in User is tracked with a cookie, checked against our own users table (ADR 0001: cookie authentication, not Identity).

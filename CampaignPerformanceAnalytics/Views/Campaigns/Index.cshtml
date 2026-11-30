@@ -1,0 +1,30 @@
+@using CampaignPerformanceAnalytics.Services
+@model CampaignListResult
+@{
+    ViewData["Title"] = "Campaigns";
+}
+
+<h1>Campaigns</h1>
+
+@if (Model.Failed)
+{
+    @* The message replaces the list: a failure is never shown as an empty list. *@
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var campaign in Model.Campaigns)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    @* The name is plain text; the button is the way into the Campaign's details. *@
+                    <div class="fw-semibold">@campaign.Name</div>
+                    <div class="small text-muted">@KpiFormatter.DateRange(campaign.StartDate, campaign.EndDate)</div>
+                </div>
+                @* Written out rather than built by asp-action, which gives an empty link until a Details action exists (ticket 02). *@
+                <a class="btn btn-outline-primary btn-sm" href="@Url.Content($"~/Campaigns/Details/{campaign.Id}")">View details</a>
+            </li>
+        }
+    </ul>
+}

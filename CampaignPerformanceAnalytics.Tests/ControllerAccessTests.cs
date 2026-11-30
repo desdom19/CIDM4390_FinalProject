@@ -11,7 +11,7 @@ namespace CampaignPerformanceAnalytics.Tests;
 /// Which pages need a logged-in User, and which Role, read from the [Authorize] and [AllowAnonymous]
 /// attributes on the controllers and their actions. No HTTP calls are made and no database is used; the
 /// tests stay in the "Test database" collection only so that their checks are recorded in the
-/// login-logout and role-page-restrictions reports.
+/// login-logout, role-page-restrictions and campaign-details reports.
 /// </summary>
 [Collection(TestDatabaseCollection.Name)]
 public sealed class ControllerAccessTests(VerificationReport report, ITestOutputHelper output)
@@ -109,6 +109,32 @@ public sealed class ControllerAccessTests(VerificationReport report, ITestOutput
                 checks.SequenceEqual($"{name} needs Roles", [], RolesNeeded(typeof(DashboardController), action));
                 // A policy could name a Role too, so none may be set.
                 checks.SequenceEqual($"{name} needs policies", [], PoliciesNeeded(typeof(DashboardController), action));
+            }
+        }
+        catch (Exception ex)
+        {
+            checks.Stopped(ex);
+            throw;
+        }
+        checks.AssertAll();
+    }
+
+    [Fact]
+    public void Every_Campaigns_action_needs_a_logged_in_User_and_no_Role()
+    {
+        var checks = report.StartTest(ReportFeature.CampaignDetails, "01",
+            "Every Campaigns action needs a logged-in User, and no Role and no policy", output);
+        try
+        {
+            var actions = Actions(typeof(CampaignsController)).ToList();
+            checks.Equal("Campaigns has at least one action", true, actions.Count > 0);
+            foreach (var action in actions)
+            {
+                var name = Describe(typeof(CampaignsController), action);
+                checks.Equal($"{name} needs a logged-in User", true, NeedsLoggedInUser(typeof(CampaignsController), action));
+                checks.SequenceEqual($"{name} needs Roles", [], RolesNeeded(typeof(CampaignsController), action));
+                // A policy could name a Role too, so none may be set.
+                checks.SequenceEqual($"{name} needs policies", [], PoliciesNeeded(typeof(CampaignsController), action));
             }
         }
         catch (Exception ex)

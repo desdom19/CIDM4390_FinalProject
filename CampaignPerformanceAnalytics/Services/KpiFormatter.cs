@@ -30,4 +30,15 @@ public static class KpiFormatter
         value is null
             ? RoiNotAvailable
             : (value.Value * 100).ToString("#,##0.0", CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>
+    /// A Campaign's dates, e.g. "Sep 1, 2026 – Sep 30, 2026": both dates as "MMM d, yyyy", joined by
+    /// an en dash with a space on each side. A one-day Campaign still shows both dates.
+    /// </summary>
+    public static string DateRange(DateOnly start, DateOnly end) =>
+        start.ToString(DatePattern, CultureInfo.InvariantCulture)
+        + " – "
+        + end.ToString(DatePattern, CultureInfo.InvariantCulture);
+
+    private const string DatePattern = "MMM d, yyyy";
 }
