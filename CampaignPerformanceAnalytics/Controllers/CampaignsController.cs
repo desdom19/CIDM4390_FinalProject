@@ -33,13 +33,21 @@ public class CampaignsController : Controller
     public async Task<IActionResult> Details(int? id)
     {
         var result = await _campaignService.GetCampaignDetailsAsync(id);
-        // Ticket 03 adds the not-found view and the database-failure message; until then a bare 404
-        // and a 500 stand in, so neither can be mistaken for a Campaign.
-        return result.Status switch
+        switch (result.Status)
         {
-            CampaignDetailsStatus.Found => View(result.Campaign),
-            CampaignDetailsStatus.NotFound => NotFound(),
-            _ => StatusCode(StatusCodes.Status500InternalServerError),
-        };
+            case CampaignDetailsStatus.Found:
+                return View(result.Campaign);
+
+            case CampaignDetailsStatus.NotFound:
+                // The not-found page is sent with a 404, so a bad link shows as "not found" in the
+                // browser's developer tools. The requested ID isn't passed to the view, so it can't be shown.
+                var notFound = View("CampaignNotFound");
+                notFound.StatusCode = StatusCodes.Status404NotFound;
+                return notFound;
+
+            default:
+                // The error message replaces the tiles: a failure is never shown as zeros or as not found.
+                return View("CampaignLoadFailed", result.ErrorMessage);
+        }
     }
 }

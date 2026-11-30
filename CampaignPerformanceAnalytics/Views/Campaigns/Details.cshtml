@@ -24,6 +24,12 @@
     @ChannelDisplay.Name(Model.ChannelName) · @KpiFormatter.DateRange(Model.StartDate, Model.EndDate) · ROI Goal: @KpiFormatter.RoiGoal(Model.RoiGoal)
 </p>
 
+@if (!totals.HasDailyResults)
+{
+    @* Explains the $0.00 / 0 tiles below. *@
+    <p class="alert alert-secondary">No Daily Results yet for this Campaign.</p>
+}
+
 @* Three tiles per row on a desktop, two on a tablet, one on a phone, as on the Dashboard. *@
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
     @foreach (var tile in tiles)

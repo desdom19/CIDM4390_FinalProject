@@ -11,6 +11,17 @@
     @* The message replaces the list: a failure is never shown as an empty list. *@
     <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
 }
+else if (Model.Campaigns.Count == 0)
+{
+    <p class="alert alert-secondary">
+        No Campaigns yet.
+        @* Only an Admin can open the Import page, so a Marketer isn't sent to a page they can't open. *@
+        @if (User.IsInRole(RoleValues.Admin))
+        {
+            <a asp-controller="Import" asp-action="Index">Import a CSV</a>
+        }
+    </p>
+}
 else
 {
     <ul class="list-group">

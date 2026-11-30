@@ -166,7 +166,60 @@ public sealed class CampaignServiceTests(TestDatabase database, VerificationRepo
                 ["$40.00", "$30.00", "1", "9,000", "9", "-25.0%"], Tiles(secondTotals));
         });
 
+    [Fact]
+    public Task Bad_IDs_give_NotFound() =>
+        RunAsync("03", "null, 0, -1 and an ID one past the highest Campaign ID each give NotFound", async checks =>
+        {
+            await database.InsertCampaignAsync("First Campaign", "search", September1, September30);
+            await database.InsertCampaignAsync("Second Campaign", "email", September1, September30);
+            var onePastHighest = (await GetCampaignListAsync()).Max(c => c.Id) + 1;
+
+            foreach (var id in new int?[] { null, 0, -1, onePastHighest })
+            {
+                var result = await database.CreateCampaignService().GetCampaignDetailsAsync(id);
+                var label = id == onePastHighest ? "one past the highest ID" : IdLabel(id);
+                checks.Equal($"{label} status", CampaignDetailsStatus.NotFound, result.Status);
+                checks.Equal($"{label} Campaign", (CampaignDetails?)null, result.Campaign);
+                checks.Equal($"{label} error message", (string?)null, result.ErrorMessage);
+            }
+        });
+
+    [Fact]
+    public Task A_Campaign_with_no_Daily_Results_is_Found_with_zero_totals() =>
+        RunAsync("03", "A Campaign with no Daily Results is Found with $0.00 / 0 tiles and ROI N/A", async checks =>
+        {
+            var id = await database.InsertCampaignAsync("Empty Campaign", "display", September1, September30);
+
+            var campaign = await GetFoundDetailsAsync(id);
+            var totals = campaign.Totals;
+
+            checks.Equal("name", "Empty Campaign", campaign.Name);
+            checks.Equal("has Daily Results", false, totals.HasDailyResults);
+            checks.Equal("spend", 0m, totals.TotalSpend);
+            checks.Equal("revenue", 0m, totals.TotalRevenue);
+            checks.Equal("leads", 0L, totals.TotalLeads);
+            checks.Equal("impressions", 0L, totals.TotalImpressions);
+            checks.Equal("clicks", 0L, totals.TotalClicks);
+            checks.Equal("ROI", null, totals.OverallRoi);
+            checks.SequenceEqual("tiles", ["$0.00", "$0.00", "0", "0", "0", "N/A (spend is 0)"], Tiles(totals));
+        });
+
+    [Fact]
+    public Task No_Campaigns_gives_an_empty_list_not_a_failure() =>
+        RunAsync("03", "With results and campaigns emptied, the list is a success with no entries", async checks =>
+        {
+            // InitializeAsync has already emptied results and campaigns.
+            var result = await database.CreateCampaignService().GetCampaignListAsync();
+
+            checks.Equal("Failed", false, result.Failed);
+            checks.Equal("error message", (string?)null, result.ErrorMessage);
+            checks.Equal("entries", 0, result.Campaigns?.Count);
+        });
+
     // ---- helpers ----
+
+    /// <summary>How a requested ID is named in the report: "null" for a missing ID, otherwise the number.</summary>
+    internal static string IdLabel(int? id) => id?.ToString(CultureInfo.InvariantCulture) ?? "null";
 
     /// <summary>The six tile strings, in the page's order: Spend, Revenue, Leads, Impressions, Clicks, ROI.</summary>
     private static string[] Tiles(KpiTotals totals) =>
@@ -241,5 +294,69 @@ public sealed class CampaignServiceTests(TestDatabase database, VerificationRepo
         var summary = await database.CreateImportService().ImportAsync(stream, fileName);
         // The list only means something if the file was imported.
         Assert.Null(summary.ErrorMessage);
+    }
+}
+
+/// <summary>
+/// The Campaign pages when the database can't be reached. These tests touch no database at all: there is
+/// no table-emptying setup, and the service is pointed at a port where nothing listens. They stay in
+/// the "Test database" collection only so that their checks are recorded in the campaign-details report.
+/// </summary>
+[Collection(TestDatabaseCollection.Name)]
+public sealed class CampaignServiceDatabaseFailureTests(VerificationReport report, ITestOutputHelper output)
+{
+    private const string UnreachableConnectionString =
+        "Server=127.0.0.1;Port=1;Database=campaign_analytics_test;User ID=nobody;Password=none;Connection Timeout=2";
+
+    private readonly CampaignService _service = new(UnreachableConnectionString);
+
+    [Fact]
+    public Task Unreachable_database_gives_a_failed_list_with_no_entries() =>
+        RunAsync("Database can't be reached: the list is Failed with its error message and no entries", async checks =>
+        {
+            var result = await _service.GetCampaignListAsync();
+
+            checks.Equal("Failed", true, result.Failed);
+            checks.Equal("error message",
+                "The Campaigns couldn't load because of a database error. Try again later.", result.ErrorMessage);
+            checks.Equal("entries", (IReadOnlyList<CampaignListItem>?)null, result.Campaigns);
+        });
+
+    [Fact]
+    public Task Unreachable_database_gives_failed_details_not_NotFound() =>
+        RunAsync("Database can't be reached: a real-looking ID gives Failed, not NotFound or zero tiles", async checks =>
+        {
+            var result = await _service.GetCampaignDetailsAsync(1);
+
+            checks.Equal("status", CampaignDetailsStatus.Failed, result.Status);
+            checks.Equal("error message",
+                "The Campaign couldn't load because of a database error. Try again later.", result.ErrorMessage);
+            checks.Equal("Campaign", (CampaignDetails?)null, result.Campaign);
+        });
+
+    [Fact]
+    public Task Null_zero_and_negative_IDs_are_NotFound_without_asking_the_database() =>
+        RunAsync("null, 0 and -1 give NotFound even when the database can't be reached, so it is never asked", async checks =>
+        {
+            foreach (var id in new int?[] { null, 0, -1 })
+            {
+                var result = await _service.GetCampaignDetailsAsync(id);
+                checks.Equal($"{CampaignServiceTests.IdLabel(id)} status", CampaignDetailsStatus.NotFound, result.Status);
+            }
+        });
+
+    private async Task RunAsync(string title, Func<TestChecks, Task> body)
+    {
+        var checks = report.StartTest(ReportFeature.CampaignDetails, "03", title, output);
+        try
+        {
+            await body(checks);
+        }
+        catch (Exception ex)
+        {
+            checks.Stopped(ex);
+            throw;
+        }
+        checks.AssertAll();
     }
 }
