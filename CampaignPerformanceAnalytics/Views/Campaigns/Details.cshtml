@@ -1,0 +1,46 @@
+@using CampaignPerformanceAnalytics.Services
+@model CampaignDetails
+@{
+    ViewData["Title"] = Model.Name;
+
+    // Every value shown is text from KpiFormatter or ChannelDisplay, in the tile order the spec sets.
+    var totals = Model.Totals;
+    var tiles = new (string Label, string Value)[]
+    {
+        ("Spend", KpiFormatter.Money(totals.TotalSpend)),
+        ("Revenue", KpiFormatter.Money(totals.TotalRevenue)),
+        ("Leads", KpiFormatter.Count(totals.TotalLeads)),
+        ("Impressions", KpiFormatter.Count(totals.TotalImpressions)),
+        ("Clicks", KpiFormatter.Count(totals.TotalClicks)),
+        ("ROI", KpiFormatter.Roi(totals.OverallRoi)),
+    };
+}
+
+@* A plain link, not the browser's history, so it works from a bookmark too. *@
+<a class="btn btn-outline-secondary btn-sm mb-3" href="@Url.Content("~/Campaigns")">Back to Campaigns</a>
+
+<h1>@Model.Name</h1>
+<p class="text-muted">
+    @ChannelDisplay.Name(Model.ChannelName) · @KpiFormatter.DateRange(Model.StartDate, Model.EndDate) · ROI Goal: @KpiFormatter.RoiGoal(Model.RoiGoal)
+</p>
+
+@if (!totals.HasDailyResults)
+{
+    @* Explains the $0.00 / 0 tiles below. *@
+    <p class="alert alert-secondary">No Daily Results yet for this Campaign.</p>
+}
+
+@* Three tiles per row on a desktop, two on a tablet, one on a phone, as on the Dashboard. *@
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+    @foreach (var tile in tiles)
+    {
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="small text-muted">@tile.Label</div>
+                    <div class="fs-2 fw-semibold">@tile.Value</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

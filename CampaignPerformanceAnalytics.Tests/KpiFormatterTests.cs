@@ -6,7 +6,8 @@ namespace CampaignPerformanceAnalytics.Tests;
 
 /// <summary>
 /// Pure unit tests of KpiFormatter; they touch no database. They sit in the "Test database"
-/// collection only to share its VerificationReport. Expected text comes from the dashboard spec's table.
+/// collection only to share its VerificationReport. Expected text comes from the dashboard and
+/// campaign-details specs' tables.
 /// </summary>
 [Collection(TestDatabaseCollection.Name)]
 public sealed class KpiFormatterTests(VerificationReport report, ITestOutputHelper output)
@@ -40,10 +41,41 @@ public sealed class KpiFormatterTests(VerificationReport report, ITestOutputHelp
         Check("02", $"ROI {input ?? "null"}", expected, KpiFormatter.Roi(value));
     }
 
-    /// <param name="sourceTicket">The dashboard-kpi-tiles ticket whose behaviour the test covers, e.g. "01".</param>
-    private void Check(string sourceTicket, string title, string expected, string actual)
+    // Dates are written as yyyy-MM-dd text, since a DateOnly can't be an attribute argument. Expected text
+    // comes from the campaign-details spec's table; a one-day Campaign still shows both dates.
+    [Theory]
+    [InlineData("2026-09-01", "2026-09-30", "Sep 1, 2026 – Sep 30, 2026")]
+    [InlineData("2026-12-31", "2027-01-01", "Dec 31, 2026 – Jan 1, 2027")]
+    [InlineData("2026-09-01", "2026-09-01", "Sep 1, 2026 – Sep 1, 2026")]
+    public void Date_range_is_both_dates_joined_by_an_en_dash(string start, string end, string expected)
     {
-        var checks = report.StartTest(ReportFeature.DashboardKpiTiles, sourceTicket, $"Formatter: {title}", output);
+        var startDate = DateOnly.ParseExact(start, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var endDate = DateOnly.ParseExact(end, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Check(ReportFeature.CampaignDetails, "01", $"Date range {start} to {end}", expected,
+            KpiFormatter.DateRange(startDate, endDate));
+    }
+
+    // ROI Goal inputs are invariant-culture text; null stands for a Campaign with no ROI Goal set.
+    // Expected text comes from the campaign-details spec's table.
+    [Theory]
+    [InlineData(null, "Not set")]
+    [InlineData("0.25", "25.0%")]
+    [InlineData("-0.1", "-10.0%")]
+    [InlineData("0", "0.0%")]
+    public void Roi_Goal_is_Not_set_or_a_percentage_with_one_decimal(string? input, string expected)
+    {
+        decimal? value = input is null ? null : decimal.Parse(input, CultureInfo.InvariantCulture);
+        Check(ReportFeature.CampaignDetails, "02", $"ROI Goal {input ?? "null"}", expected, KpiFormatter.RoiGoal(value));
+    }
+
+    /// <param name="sourceTicket">The dashboard-kpi-tiles ticket whose behaviour the test covers, e.g. "01".</param>
+    private void Check(string sourceTicket, string title, string expected, string actual) =>
+        Check(ReportFeature.DashboardKpiTiles, sourceTicket, title, expected, actual);
+
+    /// <param name="sourceTicket">The ticket, in <paramref name="feature"/>'s folder, whose behaviour the test covers.</param>
+    private void Check(ReportFeature feature, string sourceTicket, string title, string expected, string actual)
+    {
+        var checks = report.StartTest(feature, sourceTicket, $"Formatter: {title}", output);
         checks.Equal("display text", expected, actual);
         checks.AssertAll();
     }

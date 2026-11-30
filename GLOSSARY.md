@@ -36,6 +36,20 @@ _Avoid_: ROI
 A campaign whose total revenue over the period is lower than its total spend (ROI below 0).
 _Avoid_: Losing campaign, failed campaign
 
+### Pages
+
+**Dashboard**:
+The page that totals every Daily Result of every Campaign and Channel.
+_Avoid_: Home, overview, campaign dashboard
+
+**Campaign List**:
+The page listing every Campaign by name with its start and end dates, each leading to its Campaign Details.
+_Avoid_: Campaigns table, campaign index
+
+**Campaign Details**:
+The page for one Campaign: its totals over all its Daily Results, its ROI, its Channel, its dates, and its ROI Goal.
+_Avoid_: Individualized dashboard, campaign dashboard, campaign page
+
 ### People and access
 
 **User**:

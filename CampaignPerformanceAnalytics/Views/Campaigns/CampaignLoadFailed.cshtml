@@ -1,0 +1,10 @@
+@model string
+@{
+    ViewData["Title"] = "Campaign couldn't load";
+}
+
+@* A plain link, not the browser's history, so it works from a bookmark too. *@
+<a class="btn btn-outline-secondary btn-sm mb-3" href="@Url.Content("~/Campaigns")">Back to Campaigns</a>
+
+@* The message replaces the tiles: a database failure is never shown as zeros or as "Campaign not found." *@
+<div class="alert alert-danger" role="alert">@Model</div>

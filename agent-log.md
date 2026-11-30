@@ -323,7 +323,90 @@ Tests:
 
 **Decisions made:** 
 - It was suggested that a marketer user have the Import CSV tab permanently removed from their website view. The developer decided against this, as keeping it would allow the marketer to view the error message and understand their role boundaries.
+- .scratch/role-page-restrictions is committed as proof of the process.
 
 **What was learned:** 
 - If a user's role is changed in the database, they need to log out and back in before the change takes effect.
 - A capital-letter typo can accidentally lock an admin out, but this can be prevented by saving the role name in one place in the code which stops a typo like "Admin" vs "admin".
+
+
+
+## PBI 9 Agent log
+
+**Tool:** 
+Claude Agentic Coding was used to generate a Campaigns page, a Campaign Details page with 6 KPI tiles for each campaign, a nav bar link for Campaigns, empty states, and error-handling for campaigns not found or database failures.
+
+**Process used:** 
+The grill-with-docs process was used to turn PBI 9 into a spec and four tickets (the 4th ticket was a manual check and the creation of campaign-pages-notes.md by the developer). This was followed by a ticket-by-ticket implementation that created a Campaigns page, a Campaign Details page with 6 KPI tiles for each campaign, a nav bar link for Campaigns, empty states, error handling for campaigns not found or database failures, and automated tests.
+
+**What it generated:** 
+
+Spec and tickets:
+- spec.md: the PBI 9 spec.
+- issues/01-tracer-bullet-nav-link-and-campaign-list.md
+- issues/02-campaign-details-for-a-found-campaign.md
+- issues/03-not-found-empty-and-database-failure.md
+- issues/04-final-manual-check.md
+- verification-report-tests.md
+- verification-report-manual.md
+- images/MarketerViewCampaigns.png, images/MarketerViewCampaignDetails.png, images/AdminViewCampaigns.png, images/AdminViewCampaignDetails.png, images/BadAddressExample.png and images/LoggedOutViewCampaigns.png
+
+App Code:
+- Services/CampaignService.cs
+- Services/ChannelDisplay.cs
+- Services/KpiFormatter.cs
+- Services/RoiChart.cs
+- Models/CampaignListResult.cs and Models/CampaignDetailsResult.cs
+- Models/DashboardResult.cs
+- Controllers/CampaignsController.cs
+- Views/Campaigns/Index.cshtml, Details.cshtml, CampaignNotFound.cshtml and CampaignLoadFailed.cshtml
+- Views/Shared/_Layout.cshtml
+- Program.cs
+
+Tests:
+- CampaignServiceTests.cs
+- KpiFormatterTests.cs
+- ControllerAccessTests.cs
+- TestDatabase.cs
+- VerificationReport.cs
+
+
+**How the Campaign and Campaign Details pages were checked:** 
+- Automatic tests ran on a test copy of the database and did the following:
+    - Checked that the Campaigns page listed the campaigns A→Z, ignoring capitalization
+    - Checked that the clean sample CSV gave 8 campaigns, each dated Sep 1, 2026 – Sep 30, 2026
+    - Checked that each of the 8 campaigns' Campaign Details page had the correct channel, dates, ROI Goal and six KPI tiles
+    - Checked that each campaign's tiles only totaled its own Daily Results
+    - Checked that a campaign with no spend showed ROI "N/A (spend is 0)" and still showed its revenue
+    - Checked that a campaign with no Daily Results showed $0.00 / 0 tiles
+    - Ensured that a bad ID (0, negative, missing, or one that doesn't exist) showed "Campaign not found"
+    - Ensured that if the database was down, a user would get an error message instead of zero tiles or "Campaign not found"
+    - Checked that the date range and ROI Goal were formatted correctly (e.g., "Not set", 25.0%)
+    - Checked that both pages were unavailable if a user was not logged in, and open to both marketers and admins
+
+- Manual tests ran by the developer and did the following:
+    - Ran manual SQL queries (SELECT COUNT(*)) to check that the results and campaigns tables held 240 and 8 rows
+    - Ran manual SQL queries (SELECT) for each of the 8 campaigns to check that their figures were correct
+    - Checked that a marketer can open the Campaigns page and see the 8 campaigns A→Z with the correct dates
+    - Checked that a marketer can open the Brand Keywords Search Campaign Details page and that its tiles matched its SQL query
+    - Checked that an admin can open the Campaigns page and the Awareness Banner Display Campaign Details page, and that its tiles matched its SQL query
+    - Checked that a bad ID (/Campaigns/Details/abc) showed "Campaign not found." with a Back to Campaigns button
+    - Checked that, while logged out, the Campaigns page was unavailable and the user would land at login page
+
+**Decisions made:** 
+- The campaign list shows only names, dates and a View details button, with no figures, so it stays a simple way into each Campaign's page.
+- Campaigns are sorted A→Z by name, because all 8 share the same dates.
+- A missing ROI Goal shows "Not set" instead of 0%, so it isn't mistaken for a goal of 0. 
+- A bad ID (one that doesn't exist, isn't a number, is 0, is negative, or is missing) shows "Campaign not found." with a 404 status, and the ID isn't repeated back on the page.
+- A campaign with no Daily Results shows $0.00 / 0 tiles with a note explaining why.
+- A database failure shows an error message, never zero tiles, an empty list or "Campaign not found."
+- Admins see an "Import a CSV" link in the "No Campaigns yet." message, but Marketers don't, because they can't open that page.
+- Both pages need a logged-in User but no particular Role, so a Marketer can't be locked out of them by accident.
+- Logging in always goes to the Dashboard, even when the ReturnUrl names another page such as Campaigns. Returning a user to the page they asked for was left for later.
+- The manual check covered two Campaign Details pages by screenshot instead of all 8. The other cases were covered by the automated tests.
+- .scratch/campaign-details is committed as proof of the process.
+
+**What was learned:** 
+- A filename in backticks shows as text, but ![caption](path) shows the image. SQL needs a ```sql code block, or its lines get merged.
+- COALESCE turns NULL into 0, which hides "no rows". A separate COUNT is needed to tell "no data" apart from "real zeros".
+- The "Campaign not found." page would look identical if it were sent as a 200 instead of a 404. The status is only visible in the browser's developer tools or in an automated test.

@@ -36,10 +36,11 @@ public class DashboardResult
 }
 
 /// <summary>
-/// The raw KPI figures, each summed over every Daily Result of every Campaign and Channel.
+/// The raw KPI figures, each summed over a set of Daily Results: every Daily Result for the Dashboard,
+/// or one Campaign's own for its Campaign Details page.
 /// Counts are <see cref="long"/> because the sum of an int column can go past the int range.
 /// </summary>
-/// <param name="HasDailyResults">Whether there is any Daily Result at all; the empty-state hint shows when there isn't.</param>
+/// <param name="HasDailyResults">Whether the set has any Daily Result at all; the empty-state note shows when it hasn't.</param>
 public record KpiTotals(
     bool HasDailyResults,
     decimal TotalSpend,
@@ -49,8 +50,9 @@ public record KpiTotals(
     long TotalClicks)
 {
     /// <summary>
-    /// ROI of all Campaigns together: (total revenue − total spend) ÷ total spend, from the same
-    /// totals the spend and revenue tiles show; never an average of each Campaign's ROI.
+    /// ROI over these totals: (total revenue − total spend) ÷ total spend, from the same totals the
+    /// spend and revenue tiles show; never an average over days or Campaigns. On the Dashboard this is
+    /// the Overall ROI of all Campaigns together; on Campaign Details, that Campaign's ROI.
     /// Null when total spend is exactly 0, whatever the revenue.
     /// </summary>
     public decimal? OverallRoi => TotalSpend == 0 ? null : (TotalRevenue - TotalSpend) / TotalSpend;

@@ -1,0 +1,40 @@
+@using CampaignPerformanceAnalytics.Services
+@model CampaignListResult
+@{
+    ViewData["Title"] = "Campaigns";
+}
+
+<h1>Campaigns</h1>
+
+@if (Model.Failed)
+{
+    @* The message replaces the list: a failure is never shown as an empty list. *@
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+else if (Model.Campaigns.Count == 0)
+{
+    <p class="alert alert-secondary">
+        No Campaigns yet.
+        @* Only an Admin can open the Import page, so a Marketer isn't sent to a page they can't open. *@
+        @if (User.IsInRole(RoleValues.Admin))
+        {
+            <a asp-controller="Import" asp-action="Index">Import a CSV</a>
+        }
+    </p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var campaign in Model.Campaigns)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    @* The name is plain text; the button is the way into the Campaign's details. *@
+                    <div class="fw-semibold">@campaign.Name</div>
+                    <div class="small text-muted">@KpiFormatter.DateRange(campaign.StartDate, campaign.EndDate)</div>
+                </div>
+                <a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@campaign.Id">View details</a>
+            </li>
+        }
+    </ul>
+}

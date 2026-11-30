@@ -30,4 +30,25 @@ public static class KpiFormatter
         value is null
             ? RoiNotAvailable
             : (value.Value * 100).ToString("#,##0.0", CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>Shown instead of an ROI Goal when the Campaign has none.</summary>
+    public const string RoiGoalNotSet = "Not set";
+
+    /// <summary>
+    /// A Campaign's ROI Goal, read the same way as ROI so the two compare directly (0.25 gives 25.0%),
+    /// or <see cref="RoiGoalNotSet"/> for null, so a missing Goal is never mistaken for 0%.
+    /// </summary>
+    public static string RoiGoal(decimal? value) =>
+        value is null ? RoiGoalNotSet : Roi(value);
+
+    /// <summary>
+    /// A Campaign's dates, e.g. "Sep 1, 2026 – Sep 30, 2026": both dates as "MMM d, yyyy", joined by
+    /// an en dash with a space on each side. A one-day Campaign still shows both dates.
+    /// </summary>
+    public static string DateRange(DateOnly start, DateOnly end) =>
+        start.ToString(DatePattern, CultureInfo.InvariantCulture)
+        + " – "
+        + end.ToString(DatePattern, CultureInfo.InvariantCulture);
+
+    private const string DatePattern = "MMM d, yyyy";
 }
