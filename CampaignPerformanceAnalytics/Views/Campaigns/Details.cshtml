@@ -29,9 +29,17 @@
 <a class="btn btn-outline-secondary btn-sm mb-3" href="@Url.Content("~/Campaigns")">Back to Campaigns</a>
 
 <h1>@Model.Name</h1>
-<p class="text-muted">
-    @ChannelDisplay.Name(Model.ChannelName) · @KpiFormatter.DateRange(Model.StartDate, Model.EndDate) · ROI Goal: @KpiFormatter.RoiGoal(Model.RoiGoal)
-</p>
+@* The details line on the left and, for an Admin, the button that changes its ROI Goal on the right. *@
+<div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+    <p class="text-muted mb-0">
+        @ChannelDisplay.Name(Model.ChannelName) · @KpiFormatter.DateRange(Model.StartDate, Model.EndDate) · ROI Goal: @KpiFormatter.RoiGoal(Model.RoiGoal)
+    </p>
+    @* Only an Admin can open the Set ROI Goal page, so a Marketer isn't shown a button they can't use. *@
+    @if (User.IsInRole(RoleValues.Admin))
+    {
+        <a class="btn btn-outline-primary btn-sm text-nowrap" asp-action="SetRoiGoal" asp-route-id="@Model.Id">Set ROI goal</a>
+    }
+</div>
 
 <p class="alert @goalAlertClass">@goalAlert.Text</p>
 

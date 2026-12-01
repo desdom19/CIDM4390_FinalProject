@@ -42,6 +42,14 @@ public static class KpiFormatter
         value is null ? RoiGoalNotSet : Roi(value);
 
     /// <summary>
+    /// The Set ROI Goal field's starting text: the ROI Goal as a percentage to one decimal, e.g. 0.5 gives
+    /// "50.0", with no % sign and no commas, so saving it again unchanged keeps the same Goal. Empty for
+    /// null, so a missing Goal is never shown as 0.
+    /// </summary>
+    public static string RoiGoalEntry(decimal? value) =>
+        value is null ? "" : (value.Value * 100).ToString("0.0", CultureInfo.InvariantCulture);
+
+    /// <summary>
     /// A Campaign's dates, e.g. "Sep 1, 2026 – Sep 30, 2026": both dates as "MMM d, yyyy", joined by
     /// an en dash with a space on each side. A one-day Campaign still shows both dates.
     /// </summary>

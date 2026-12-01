@@ -11,7 +11,7 @@ namespace CampaignPerformanceAnalytics.Tests;
 /// Which pages need a logged-in User, and which Role, read from the [Authorize] and [AllowAnonymous]
 /// attributes on the controllers and their actions. No HTTP calls are made and no database is used; the
 /// tests stay in the "Test database" collection only so that their checks are recorded in the
-/// login-logout, role-page-restrictions and campaign-details reports.
+/// login-logout, role-page-restrictions and goal-alerts reports.
 /// </summary>
 [Collection(TestDatabaseCollection.Name)]
 public sealed class ControllerAccessTests(VerificationReport report, ITestOutputHelper output)
@@ -120,14 +120,16 @@ public sealed class ControllerAccessTests(VerificationReport report, ITestOutput
     }
 
     [Fact]
-    public void Every_Campaigns_action_needs_a_logged_in_User_and_no_Role()
+    public void Campaign_List_and_Campaign_Details_need_a_logged_in_User_and_no_Role()
     {
-        var checks = report.StartTest(ReportFeature.CampaignDetails, "01",
-            "Every Campaigns action needs a logged-in User, and no Role and no policy", output);
+        var checks = report.StartTest(ReportFeature.GoalAlerts, "02",
+            "Campaigns Index and Details need a logged-in User, and no Role and no policy", output);
         try
         {
-            var actions = Actions(typeof(CampaignsController)).ToList();
-            checks.Equal("Campaigns has at least one action", true, actions.Count > 0);
+            var actions = Actions(typeof(CampaignsController))
+                .Where(a => a.Name is nameof(CampaignsController.Index) or nameof(CampaignsController.Details)).ToList();
+            checks.SequenceEqual("Campaigns Index and Details actions",
+                ["Details GET", "Index GET"], actions.Select(a => $"{a.Name} {Verb(a)}").Order(StringComparer.Ordinal));
             foreach (var action in actions)
             {
                 var name = Describe(typeof(CampaignsController), action);
@@ -136,6 +138,40 @@ public sealed class ControllerAccessTests(VerificationReport report, ITestOutput
                 // A policy could name a Role too, so none may be set.
                 checks.SequenceEqual($"{name} needs policies", [], PoliciesNeeded(typeof(CampaignsController), action));
             }
+        }
+        catch (Exception ex)
+        {
+            checks.Stopped(ex);
+            throw;
+        }
+        checks.AssertAll();
+    }
+
+    [Fact]
+    public void Every_Set_ROI_Goal_action_needs_a_logged_in_User_and_the_Admin_Role()
+    {
+        var checks = report.StartTest(ReportFeature.GoalAlerts, "02",
+            "Every Campaigns SetRoiGoal action needs a logged-in User and exactly the stored Admin Role value", output);
+        try
+        {
+            var actions = Actions(typeof(CampaignsController))
+                .Where(a => a.Name == nameof(CampaignsController.SetRoiGoal)).ToList();
+            checks.Equal("Campaigns has at least one SetRoiGoal action", true, actions.Count > 0);
+            foreach (var action in actions)
+            {
+                var name = Describe(typeof(CampaignsController), action);
+                checks.Equal($"{name} needs a logged-in User", true, NeedsLoggedInUser(typeof(CampaignsController), action));
+                // Ordinal comparison: "Admin" is a different Role from the stored "admin".
+                checks.SequenceEqual($"{name} needs Roles", [Role.Admin.ToValue()], RolesNeeded(typeof(CampaignsController), action));
+                checks.SequenceEqual($"{name} needs policies", [], PoliciesNeeded(typeof(CampaignsController), action));
+            }
+
+            // Every action is either open to any logged-in User or Admin-only: none escapes both tests.
+            var others = Actions(typeof(CampaignsController))
+                .Where(a => a.Name is not (nameof(CampaignsController.Index) or nameof(CampaignsController.Details)
+                    or nameof(CampaignsController.SetRoiGoal)))
+                .Select(a => Describe(typeof(CampaignsController), a));
+            checks.SequenceEqual("Campaigns actions covered by neither access test", [], others);
         }
         catch (Exception ex)
         {
