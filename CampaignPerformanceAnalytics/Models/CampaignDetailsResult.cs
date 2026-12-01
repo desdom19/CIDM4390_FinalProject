@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using CampaignPerformanceAnalytics.Services;
 
 namespace CampaignPerformanceAnalytics.Models;
 
@@ -59,4 +60,11 @@ public record CampaignDetails(
     DateOnly StartDate,
     DateOnly EndDate,
     decimal? RoiGoal,
-    KpiTotals Totals);
+    KpiTotals Totals)
+{
+    /// <summary>
+    /// The Campaign's Goal Alert, worked out from its ROI Goal and its ROI, the same values as the
+    /// details line and the ROI tile, so the three can never disagree.
+    /// </summary>
+    public GoalAlert GoalAlert => GoalAlert.For(RoiGoal, Totals.OverallRoi);
+}

@@ -14,6 +14,15 @@
         ("Clicks", KpiFormatter.Count(totals.TotalClicks)),
         ("ROI", KpiFormatter.Roi(totals.OverallRoi)),
     };
+
+    // The Goal Alert's text comes from the Goal Alert module; only its colour is decided here.
+    var goalAlert = Model.GoalAlert;
+    var goalAlertClass = goalAlert.Kind switch
+    {
+        GoalAlertKind.BelowGoal => "alert-danger",
+        GoalAlertKind.AboveGoal or GoalAlertKind.OnTarget => "alert-success",
+        _ => "alert-secondary", // No goal set and Zero spend
+    };
 }
 
 @* A plain link, not the browser's history, so it works from a bookmark too. *@
@@ -23,6 +32,8 @@
 <p class="text-muted">
     @ChannelDisplay.Name(Model.ChannelName) · @KpiFormatter.DateRange(Model.StartDate, Model.EndDate) · ROI Goal: @KpiFormatter.RoiGoal(Model.RoiGoal)
 </p>
+
+<p class="alert @goalAlertClass">@goalAlert.Text</p>
 
 @if (!totals.HasDailyResults)
 {
