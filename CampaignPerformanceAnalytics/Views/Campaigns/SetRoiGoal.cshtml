@@ -19,7 +19,16 @@
     <div class="mb-3">
         <label for="roiGoal" class="form-label">ROI goal (%)</label>
         @* Plain text, not type="number", so the server's checks and messages are the ones every browser shows. *@
-        <input type="text" id="roiGoal" name="roiGoal" value="@Model.EnteredGoal" class="form-control" style="max-width: 12rem" />
+        @* Why the Goal wasn't saved, above the field; the typed text stays in the field so it can be corrected. *@
+        @if (Model.ErrorMessage is not null)
+        {
+            <div id="roiGoalError" class="text-danger mb-1">@Model.ErrorMessage</div>
+        }
+        @* Razor leaves out an attribute whose value is null, so these only appear with an error. *@
+        <input type="text" id="roiGoal" name="roiGoal" value="@Model.EnteredGoal"
+               class="form-control @(Model.ErrorMessage is null ? null : "is-invalid")" style="max-width: 12rem"
+               aria-describedby="@(Model.ErrorMessage is null ? null : "roiGoalError")"
+               aria-invalid="@(Model.ErrorMessage is null ? null : "true")" />
     </div>
     <button type="submit" class="btn btn-primary">Save goal</button>
     <a class="btn btn-link" asp-action="Details" asp-route-id="@campaign.Id">Cancel</a>

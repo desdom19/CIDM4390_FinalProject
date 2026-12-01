@@ -150,13 +150,15 @@ public sealed class ControllerAccessTests(VerificationReport report, ITestOutput
     [Fact]
     public void Every_Set_ROI_Goal_action_needs_a_logged_in_User_and_the_Admin_Role()
     {
-        var checks = report.StartTest(ReportFeature.GoalAlerts, "02",
-            "Every Campaigns SetRoiGoal action needs a logged-in User and exactly the stored Admin Role value", output);
+        var checks = report.StartTest(ReportFeature.GoalAlerts, "03",
+            "Campaigns SetRoiGoal is exactly a GET and a POST, each needing a logged-in User and exactly the stored Admin Role value",
+            output);
         try
         {
             var actions = Actions(typeof(CampaignsController))
                 .Where(a => a.Name == nameof(CampaignsController.SetRoiGoal)).ToList();
-            checks.Equal("Campaigns has at least one SetRoiGoal action", true, actions.Count > 0);
+            // The page and the save: both must exist so neither escapes the checks below.
+            checks.SequenceEqual("SetRoiGoal action verbs", ["GET", "POST"], actions.Select(Verb).Order(StringComparer.Ordinal));
             foreach (var action in actions)
             {
                 var name = Describe(typeof(CampaignsController), action);

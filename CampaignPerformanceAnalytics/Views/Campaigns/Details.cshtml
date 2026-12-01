@@ -1,3 +1,4 @@
+@using CampaignPerformanceAnalytics.Controllers
 @using CampaignPerformanceAnalytics.Services
 @model CampaignDetails
 @{
@@ -23,6 +24,12 @@
         GoalAlertKind.AboveGoal or GoalAlertKind.OnTarget => "alert-success",
         _ => "alert-secondary", // No goal set and Zero spend
     };
+}
+
+@* Set only by a save, and gone once read, so refreshing this page doesn't show it again. *@
+@if (TempData[CampaignsController.RoiGoalSavedKey] is string savedMessage)
+{
+    <p class="alert alert-success">@savedMessage</p>
 }
 
 @* A plain link, not the browser's history, so it works from a bookmark too. *@

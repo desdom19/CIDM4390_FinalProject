@@ -1,6 +1,6 @@
 # Verification report: automated Campaign List and Campaign Details tests
 
-- Run: 2026-11-30 21:30:24
+- Run: 2026-12-01 17:45:24
 - Database: `campaign_analytics_test` for the `CampaignService` tests (results and campaigns emptied before each test; Channels untouched); the `KpiFormatter` and controller attribute tests use no database
 - Seam: `CampaignService.GetCampaignListAsync` and `CampaignService.GetCampaignDetailsAsync`, whose dates, ROI Goals and totals are also passed through `KpiFormatter` and Channels through `ChannelDisplay`, `KpiFormatter` on its own, and the `[Authorize]` attributes on the Campaigns controller and its actions, read by reflection.
 - Tests: 19 of 19 passed

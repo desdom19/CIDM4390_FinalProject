@@ -52,6 +52,40 @@ public class CampaignsController : Controller
             : NotFoundOrLoadFailed(result);
     }
 
+    /// <summary>
+    /// Saves the Goal typed on the Set ROI Goal page. Only an Admin, so a Marketer can't save a Goal by a
+    /// hand-made POST either. Saved redirects to Campaign Details, so refreshing it never sends the form
+    /// again. Invalid and Failed show the form again with the typed text and the message.
+    /// </summary>
+    [HttpPost]
+    [Authorize(Roles = RoleValues.Admin)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetRoiGoal(int? id, string? roiGoal)
+    {
+        var saved = await _campaignService.SetRoiGoalAsync(id, roiGoal);
+        switch (saved.Status)
+        {
+            case SetRoiGoalStatus.Saved:
+                // Shown once on the Details page, then gone.
+                TempData[RoiGoalSavedKey] = "ROI goal saved.";
+                return RedirectToAction(nameof(Details), new { id });
+
+            case SetRoiGoalStatus.NotFound:
+                return NotFoundOrLoadFailed(CampaignDetailsResult.NotFound());
+
+            default:
+                // Invalid or Failed: read the Campaign again so its name and details show above the message.
+                // A blank entry binds as null, so it is shown as an empty field.
+                var result = await _campaignService.GetCampaignDetailsAsync(id);
+                return result.IsFound
+                    ? View(new SetRoiGoalPage(result.Campaign, roiGoal ?? "", saved.ErrorMessage))
+                    : NotFoundOrLoadFailed(result);
+        }
+    }
+
+    /// <summary>The TempData key holding the one-time "ROI goal saved." message for Campaign Details.</summary>
+    public const string RoiGoalSavedKey = "RoiGoalSaved";
+
     /// <summary>The page for a Campaign that wasn't found, or whose details couldn't be read.</summary>
     private ViewResult NotFoundOrLoadFailed(CampaignDetailsResult result)
     {

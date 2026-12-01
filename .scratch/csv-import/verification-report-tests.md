@@ -1,6 +1,6 @@
 # Verification report: automated CSV import tests
 
-- Run: 2026-11-30 21:30:24
+- Run: 2026-12-01 17:45:24
 - Database: `campaign_analytics_test` (results and campaigns emptied before each test; Channels untouched)
 - Seam: `CsvImportService.ImportAsync`. Each test feeds a CSV stream and checks the returned `ImportSummary` and the rows in the database.
 - Tests: 12 of 12 passed
