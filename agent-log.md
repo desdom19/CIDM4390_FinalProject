@@ -373,9 +373,9 @@ Tests:
 
 **How the Campaign and Campaign Details pages were checked:** 
 - Automatic tests ran on a test copy of the database and did the following:
-    - Checked that the Campaigns page listed the campaigns A→Z, ignoring capitalization
-    - Checked that the clean sample CSV gave 8 campaigns, each dated Sep 1, 2026 – Sep 30, 2026
-    - Checked that each of the 8 campaigns' Campaign Details page had the correct channel, dates, ROI Goal and six KPI tiles
+    - Checked that the Campaigns page listed the Campaign s A→Z, ignoring capitalization
+    - Checked that the clean sample CSV gave 8 Campaign s, each dated Sep 1, 2026 – Sep 30, 2026
+    - Checked that each of the 8 Campaign s' Campaign Details page had the correct channel, dates, ROI Goal and six KPI tiles
     - Checked that each campaign's tiles only totaled its own Daily Results
     - Checked that a campaign with no spend showed ROI "N/A (spend is 0)" and still showed its revenue
     - Checked that a campaign with no Daily Results showed $0.00 / 0 tiles
@@ -410,3 +410,84 @@ Tests:
 - A filename in backticks shows as text, but ![caption](path) shows the image. SQL needs a ```sql code block, or its lines get merged.
 - COALESCE turns NULL into 0, which hides "no rows". A separate COUNT is needed to tell "no data" apart from "real zeros".
 - The "Campaign not found." page would look identical if it were sent as a 200 instead of a 404. The status is only visible in the browser's developer tools or in an automated test.
+
+
+## PBI 10 Agent log
+
+**Tool:** 
+Claude Agentic Coding was used to generate a ROI goal form page, one of five goal alerts on a Campaign's Details page (above goal, below goal, on target, no goal, zero spend), role authorization checks, and error-handling for invalid user input (non-numerical values, numerical values with more than one decimal, overly largely positive or negative numbers).
+
+**Process used:** 
+The grill-with-docs process was used to turn PBI 10 into a spec and four tickets (the 4th ticket was a manual check and the creation of goal-alerts-notes.md by the developer). This was followed by a ticket-by-ticket implementation that created an ROI goal form page, goal alerts, role authorization checks, and error-handling for invalid user input, and automated tests.
+
+**What it generated:** 
+
+- spec.md: the PBI 10 spec.
+- issues/01-tracer-bullet-goal-alert-on-campaign-details.md
+- issues/02-set-roi-goal-button-and-page.md
+- issues/03-saving-the-goal.md
+- issues/04-final-manual-check.md
+- verification-report-tests.md
+- verification-report-manual.md
+- manual-goal-alert-queries.sql
+- alter-roi-goal-decimal-7-3.sql
+- images/BelowGoalExample.png, images/AboveGoalExample.png, images/OnTargetExample.png, images/NoGoalExample.png, images/ROIGoalForm.png, images/ROIGoalAccessDenied.png, images/MarketerNoROIGoalAccess.png and images/LoggedOutROIGoalAccess.png
+
+App Code:
+- Services/CampaignService.cs
+- Services/GoalAlert.cs
+- Services/KpiFormatter.cs
+- Models/CampaignDetailsResult.cs
+- Models/SetRoiGoalPage.cs and Models/SetRoiGoalResult.cs
+- Controllers/CampaignsController.cs
+- Views/Campaigns/Details.cshtml and SetRoiGoal.cshtml
+
+Tests:
+- GoalAlertTests.cs
+- CampaignServiceGoalAlertTests.cs
+- CampaignServiceSetRoiGoalTests.cs
+- KpiFormatterTests.cs
+- ControllerAccessTests.cs
+- TestDatabase.cs
+- VerificationReport.cs
+
+
+**How the goal alerts were checked:** 
+- Automatic tests ran on a test copy of the database and did the following:
+    -  Checked all five alerts: a goal of 50.0% with an ROI of 90.0% showed "Above goal by 40.0 points", an ROI of 30.0% showed "Below goal by 20.0 points", matching numbers showed "On target", no goal showed "No goal set", and a goal with no spend showed "Zero spend"
+    - Checked rounding edge cases
+    - Checked negative goals and ROIs and a goal of 0
+    - Checked that "No goal set" wins when a campaign has no goal and no spend
+    -  Checked that a campaign with a goal and no Daily Results, or Daily Results that all have spend 0, showed "Zero spend"
+    - Checked that the ROI and goal used by the alert always matched what the page shows for them
+    - Checked that each valid entry was saved as a ratio 
+    - Ensured that each invalid entry showed its error message and was not saved, both for a campaign with no goal and one with a goal
+    - Checked that changing a goal replaced it, that saving the same goal twice still counted as saved, and that saving one campaign's goal didn't change any other campaign
+    - Ensured that a bad ID gave "Campaign not found" and changed nothing
+    - Ensured that if the database was down, saving a goal gave an error message instead of looking saved
+    - Checked that the Set ROI goal page needed the admin Role, while the campaigns and Campaign Details pages stayed open to marketers and admins
+
+- Manual tests ran by the developer and did the following:
+    - Ran manual SQL queries (SELECT COUNT(*)) to check that the results and campaigns tables held 240 and 8 rows
+    - Set six goals through the Set ROI goal form as an admin, and checked that "ROI goal saved." showed after each save
+    - Ran a manual SQL query (SELECT) to check that each goal was saved as a ratio and that the two campaigns without goals stayed NULL
+    - Checked all 8 campaign Details pages against their SQL queries, and all 8 alerts matched in text and colour (4 of the 5 alerts; Zero spend isn't in the real data, so it was covered by the automated tests only)
+    - Checked that an admin sees the "Set ROI goal" button and a form with the campaign's name, details, current ROI and current goal
+    - Checked that a marketer doesn't see the button but still sees the alert, and that a marketer typing the form's address landed on the Access Denied page
+    - Checked that, while logged out, the form's address was unavailable and the user would land at the login page
+    - Checked that typing abc as a goal showed "Enter an ROI goal as a number." and that the database still held the old goal
+
+**Decisions made:** 
+- The goal is types as a percentage but transformed ans saved as a ratio so that it can compare directly with the ROI stored in the database.
+- roi_goal's type requirements were changed from DECIMAL(6,2) to DECIMAL (7,3) so a one-decimal goal like 75.3% would save 0.753 instead of being rounded to 0.75.
+- Goals must not be overly positive or negative numbers (must be between -100 and 1,000). Negative numbers for goals were accepted as awareness campaigns usually aren't expected to break even.
+- The ROI and ROI goal are both rounded to one decimal of a percent before they're compared so that the gap always matches and the goal alert makes sense to the user.
+- Goals can have at most one decimal place, so what's saved is exactly what the page shows.
+- Only Admins see the "Set ROI goal" button, and the form page checks the role of the user on both opening and saving.
+- Marketers who type the address in directly are sent to an access denied page.
+- .scratch/goal-alerts is committed as proof of the process.
+
+**What was learned:** 
+- roi_goal which was previously DECIMAL(6,2) kept only 2 decimal places. Leaving this unchanged would've saved a 75.3% (0.753) goal as 0.75 without the user seeing an error for it. This would've caused incorrect gap calculations between the ROI and ROI goal. A column's type needs to be checked before building a form that saves into it.
+- Not every case can be checked by hand without adding fake rows to the real database. Zero spend isn't in the sample data, so the automated tests on the test database were the only safe way to check it.
+- Sending the user back to Campaign Details after a save means refreshing the page doesn't send the form again. TempData carries the "ROI goal saved." message across that redirect, and it shows only once.
