@@ -74,6 +74,24 @@ public sealed class TestDatabase
         return checked((int)command.LastInsertedId);
     }
 
+    /// <summary>
+    /// Sets the ROI Goal (a ratio, e.g. 1.500 for 150%) of the Campaign named <paramref name="campaignName"/>
+    /// straight in campaigns, for Campaigns an import made, since an import never sets a Goal.
+    /// </summary>
+    public async Task SetRoiGoalAsync(string campaignName, decimal? roiGoal)
+    {
+        await using var connection = await OpenAsync();
+        await using var command = new MySqlCommand(
+            "UPDATE campaigns SET roi_goal = @roiGoal WHERE campaign_name = @name;", connection);
+        command.Parameters.AddWithValue("@roiGoal", roiGoal);
+        command.Parameters.AddWithValue("@name", campaignName);
+        var updated = await command.ExecuteNonQueryAsync();
+        if (updated != 1)
+        {
+            throw new InvalidOperationException($"Expected one Campaign named '{campaignName}', found {updated}.");
+        }
+    }
+
     /// <summary>Inserts one Daily Result straight into results, for the Campaign with ID <paramref name="campaignId"/>.</summary>
     public async Task InsertDailyResultAsync(int campaignId, StoredDailyResult result)
     {

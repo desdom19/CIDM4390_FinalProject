@@ -1,6 +1,6 @@
 # Verification report: automated Role page restriction tests
 
-- Run: 2026-11-29 19:17:38
+- Run: 2026-12-01 17:45:24
 - Database: none: the controller attribute tests make no HTTP calls and use no database
 - Seam: the `[Authorize]` (with its Roles) and `[AllowAnonymous]` attributes on the controllers and their actions, read by reflection.
 - Tests: 4 of 4 passed

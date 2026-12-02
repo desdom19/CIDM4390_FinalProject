@@ -55,6 +55,13 @@ public sealed record ReportFeature(string Folder, string Subject, string Databas
         "`CampaignService.GetCampaignListAsync` and `CampaignService.GetCampaignDetailsAsync`, whose dates, ROI Goals and totals "
         + "are also passed through `KpiFormatter` and Channels through `ChannelDisplay`, `KpiFormatter` on its own, "
         + "and the `[Authorize]` attributes on the Campaigns controller and its actions, read by reflection.");
+
+    public static readonly ReportFeature GoalAlerts = new(
+        "goal-alerts",
+        "automated Goal Alert tests",
+        $"`{TestDatabase.RequiredDatabaseName}` for the `CampaignService` tests (results and campaigns emptied before each test; Channels untouched; "
+        + "ROI Goals inserted straight into campaigns); the `GoalAlert` tests use no database",
+        "`GoalAlert.For` on its own, checked against `KpiFormatter`, and the Goal Alert that `CampaignService.GetCampaignDetailsAsync` returns.");
 }
 
 /// <summary>

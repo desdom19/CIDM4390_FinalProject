@@ -6,8 +6,8 @@ namespace CampaignPerformanceAnalytics.Tests;
 
 /// <summary>
 /// Pure unit tests of KpiFormatter; they touch no database. They sit in the "Test database"
-/// collection only to share its VerificationReport. Expected text comes from the dashboard and
-/// campaign-details specs' tables.
+/// collection only to share its VerificationReport. Expected text comes from the dashboard,
+/// campaign-details and goal-alerts specs' tables.
 /// </summary>
 [Collection(TestDatabaseCollection.Name)]
 public sealed class KpiFormatterTests(VerificationReport report, ITestOutputHelper output)
@@ -66,6 +66,22 @@ public sealed class KpiFormatterTests(VerificationReport report, ITestOutputHelp
     {
         decimal? value = input is null ? null : decimal.Parse(input, CultureInfo.InvariantCulture);
         Check(ReportFeature.CampaignDetails, "02", $"ROI Goal {input ?? "null"}", expected, KpiFormatter.RoiGoal(value));
+    }
+
+    // The Set ROI Goal field's starting text: the Goal as a percentage to one decimal, with no % sign and no
+    // commas (so it can be saved again unchanged), or empty when there is no Goal. From the goal-alerts spec.
+    [Theory]
+    [InlineData("0.500", "50.0")]
+    [InlineData("0.753", "75.3")]
+    [InlineData("-0.100", "-10.0")]
+    [InlineData("-1.000", "-100.0")]
+    [InlineData("10.000", "1000.0")]   // no comma: "1,000.0" would be refused as not a number
+    [InlineData("0.000", "0.0")]
+    [InlineData(null, "")]             // no Goal: empty, never 0
+    public void Roi_Goal_entry_is_a_percentage_to_one_decimal_or_empty(string? input, string expected)
+    {
+        decimal? value = input is null ? null : decimal.Parse(input, CultureInfo.InvariantCulture);
+        Check(ReportFeature.GoalAlerts, "02", $"ROI Goal entry {input ?? "null"}", expected, KpiFormatter.RoiGoalEntry(value));
     }
 
     /// <param name="sourceTicket">The dashboard-kpi-tiles ticket whose behaviour the test covers, e.g. "01".</param>

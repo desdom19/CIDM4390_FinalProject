@@ -1,6 +1,6 @@
 # Verification report: automated dashboard KPI tile tests
 
-- Run: 2026-11-29 19:17:38
+- Run: 2026-12-01 17:45:24
 - Database: `campaign_analytics_test` for the `DashboardService` tests (results and campaigns emptied before each test; Channels untouched); the `KpiFormatter` tests use no database
 - Seam: `DashboardService.GetDashboardAsync`, whose totals are also passed through `KpiFormatter`, and `KpiFormatter` on its own.
 - Tests: 14 of 14 passed

@@ -1,3 +1,4 @@
+@using CampaignPerformanceAnalytics.Controllers
 @using CampaignPerformanceAnalytics.Services
 @model CampaignDetails
 @{
@@ -14,15 +15,40 @@
         ("Clicks", KpiFormatter.Count(totals.TotalClicks)),
         ("ROI", KpiFormatter.Roi(totals.OverallRoi)),
     };
+
+    // The Goal Alert's text comes from the Goal Alert module; only its colour is decided here.
+    var goalAlert = Model.GoalAlert;
+    var goalAlertClass = goalAlert.Kind switch
+    {
+        GoalAlertKind.BelowGoal => "alert-danger",
+        GoalAlertKind.AboveGoal or GoalAlertKind.OnTarget => "alert-success",
+        _ => "alert-secondary", // No goal set and Zero spend
+    };
+}
+
+@* Set only by a save, and gone once read, so refreshing this page doesn't show it again. *@
+@if (TempData[CampaignsController.RoiGoalSavedKey] is string savedMessage)
+{
+    <p class="alert alert-success">@savedMessage</p>
 }
 
 @* A plain link, not the browser's history, so it works from a bookmark too. *@
 <a class="btn btn-outline-secondary btn-sm mb-3" href="@Url.Content("~/Campaigns")">Back to Campaigns</a>
 
 <h1>@Model.Name</h1>
-<p class="text-muted">
-    @ChannelDisplay.Name(Model.ChannelName) · @KpiFormatter.DateRange(Model.StartDate, Model.EndDate) · ROI Goal: @KpiFormatter.RoiGoal(Model.RoiGoal)
-</p>
+@* The details line on the left and, for an Admin, the button that changes its ROI Goal on the right. *@
+<div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+    <p class="text-muted mb-0">
+        @ChannelDisplay.Name(Model.ChannelName) · @KpiFormatter.DateRange(Model.StartDate, Model.EndDate) · ROI Goal: @KpiFormatter.RoiGoal(Model.RoiGoal)
+    </p>
+    @* Only an Admin can open the Set ROI Goal page, so a Marketer isn't shown a button they can't use. *@
+    @if (User.IsInRole(RoleValues.Admin))
+    {
+        <a class="btn btn-outline-primary btn-sm text-nowrap" asp-action="SetRoiGoal" asp-route-id="@Model.Id">Set ROI goal</a>
+    }
+</div>
+
+<p class="alert @goalAlertClass">@goalAlert.Text</p>
 
 @if (!totals.HasDailyResults)
 {

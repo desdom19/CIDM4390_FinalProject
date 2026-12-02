@@ -8,3 +8,4 @@
 | Import CSV | ❌ | ❌ |  ✅ |
 | Campaigns |  ❌ |  ✅ |  ✅ |
 | Campaign Details |  ❌ |  ✅ |  ✅ |
+| Set ROI Goal | ❌ | ❌ |  ✅ |

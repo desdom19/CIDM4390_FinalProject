@@ -1,13 +1,17 @@
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using CampaignPerformanceAnalytics.Models;
 using MySqlConnector;
 
 namespace CampaignPerformanceAnalytics.Services;
 
 /// <summary>
-/// Reads the Campaigns, for the Campaign List and Campaign Details pages, from the campaign_analytics database.
+/// Reads the Campaigns, for the Campaign List and Campaign Details pages, and saves a Campaign's ROI Goal,
+/// for the Set ROI Goal page, in the campaign_analytics database.
 /// </summary>
-public class CampaignService
+public partial class CampaignService
 {
     // campaign_name uses MySQL's case-insensitive collation, so "Alpha" sorts before "beta".
     // campaign_id breaks a tie, so the order never changes between loads.
@@ -40,11 +44,25 @@ public class CampaignService
          WHERE campaign_id = @id;
         """;
 
+    private const string UpdateGoalQuery =
+        "UPDATE campaigns SET roi_goal = @roiGoal WHERE campaign_id = @id;";
+
+    // The Goal limits, as percentages. roi_goal is DECIMAL(7,3), so 1,000% (10.000) fits.
+    private const decimal MinimumGoalPercentage = -100m;
+    private const decimal MaximumGoalPercentage = 1000m;
+
+    private const string NotANumberMessage = "Enter an ROI goal as a number.";
+    private const string TooManyDecimalsMessage = "Enter the goal with at most one decimal place.";
+    private const string OutOfRangeMessage = "Enter a goal between -100 and 1,000.";
+
     private const string ListFailureMessage =
         "The Campaigns couldn't load because of a database error. Try again later.";
 
     private const string DetailsFailureMessage =
         "The Campaign couldn't load because of a database error. Try again later.";
+
+    private const string SaveGoalFailureMessage =
+        "The ROI goal couldn't be saved because of a database error. Try again later.";
 
     private readonly string _connectionString;
     private readonly ILogger<CampaignService>? _logger;
@@ -116,6 +134,93 @@ public class CampaignService
             return CampaignDetailsResult.Failure(DetailsFailureMessage);
         }
     }
+
+    /// <summary>
+    /// Checks a Goal an Admin typed as a percentage and saves it as that Campaign's ROI Goal, as a ratio
+    /// (50 → 0.500). A missing, zero or negative ID is NotFound without asking the database; an invalid
+    /// entry is Invalid with its message and never reaches the database. Only this Campaign's roi_goal
+    /// changes. A database error gives Failed, never Saved.
+    /// </summary>
+    public async Task<SetRoiGoalResult> SetRoiGoalAsync(int? id, string? enteredGoal)
+    {
+        if (id is not > 0)
+        {
+            return SetRoiGoalResult.NotFound();
+        }
+
+        if (!TryReadGoal(enteredGoal, out var ratio, out var invalidMessage))
+        {
+            return SetRoiGoalResult.Invalid(invalidMessage);
+        }
+
+        try
+        {
+            await using var connection = new MySqlConnection(_connectionString);
+            await connection.OpenAsync();
+            await using var command = new MySqlCommand(UpdateGoalQuery, connection);
+            command.Parameters.AddWithValue("@id", id);
+            command.Parameters.AddWithValue("@roiGoal", ratio);
+            // MySqlConnector counts the rows the WHERE found, not the rows whose value changed, so saving
+            // the Goal a Campaign already has still counts 1. Only a missing Campaign counts 0.
+            var found = await command.ExecuteNonQueryAsync();
+            return found == 0 ? SetRoiGoalResult.NotFound() : SetRoiGoalResult.Saved();
+        }
+        catch (MySqlException ex)
+        {
+            _logger?.LogError(ex, "The ROI Goal of Campaign {CampaignId} couldn't be saved.", id);
+            return SetRoiGoalResult.Failure(SaveGoalFailureMessage);
+        }
+    }
+
+    /// <summary>
+    /// Checks an entered Goal (a percentage) by the spec's rules, in order, and gives the ratio to save.
+    /// Every entry, however long or odd, gives a ratio or a message, never an exception.
+    /// </summary>
+    private static bool TryReadGoal(
+        string? enteredGoal, out decimal ratio, [NotNullWhen(false)] out string? invalidMessage)
+    {
+        ratio = 0m;
+
+        // 1. Spaces at both ends are ignored, and one trailing % is allowed ("50%" means 50).
+        var text = (enteredGoal ?? "").Trim(' ');
+        if (text.EndsWith('%'))
+        {
+            text = text[..^1];
+        }
+
+        // 2. An optional -, digits, and optionally . and digits: no +, exponent, commas or bare point.
+        if (!GoalPattern().IsMatch(text))
+        {
+            invalidMessage = NotANumberMessage;
+            return false;
+        }
+
+        // 3. At most one decimal place, so what's saved is exactly what the page shows.
+        var point = text.IndexOf('.');
+        if (point >= 0 && text.Length - point - 1 > 1)
+        {
+            invalidMessage = TooManyDecimalsMessage;
+            return false;
+        }
+
+        // 4. A number too large for a decimal is out of range too.
+        if (!decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var percentage)
+            || percentage < MinimumGoalPercentage || percentage > MaximumGoalPercentage)
+        {
+            invalidMessage = OutOfRangeMessage;
+            return false;
+        }
+
+        // 5. Worked out in decimal, so 75.3 saves as exactly 0.753.
+        ratio = percentage / 100m;
+        invalidMessage = null;
+        return true;
+    }
+
+    // [0-9], not \d, which would also match other scripts' digits; \z, not $, which allows a final newline.
+    [GeneratedRegex("^-?[0-9]+(\\.[0-9]+)?\\z", RegexOptions.CultureInvariant)]
+    private static partial Regex GoalPattern();
 
     private static async Task<CampaignDetailsResult> ReadCampaignAsync(
         MySqlConnection connection, MySqlTransaction transaction, int id)
