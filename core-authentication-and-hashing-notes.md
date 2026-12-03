@@ -13,3 +13,7 @@
 
 **Why cookie authentication with my own users table was chosen:**
 - ASP.NET Core Identity brings in EF Core and its own set of tables. Additionally, it provides other features such as registration, password reset, lockout, and two-factor login. The app's small size (only two seeded users) and use of plain SQL did not warrant using ASP.NET Core Identity. Instead, a simple cookie plus the users table was a better fit for what was in scope for this project. The only feature borrowed from ASP.NET Core Identity was PasswordHasher<T>, which utilizes the random salt added to a password prior to hashing.
+
+## Sources
+- [Use cookie authentication without ASP.NET Core Identity](https://learn.microsoft.com/aspnet/core/security/authentication/cookie)
+- [Exploring the ASP.NET Core Identity PasswordHasher](https://andrewlock.net/exploring-the-asp-net-core-identity-passwordhasher)
