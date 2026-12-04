@@ -1,3 +1,24 @@
+
+
+:root {
+  --brand: #4a90e2;
+  --bs-primary: #4a90e2;
+  --bs-primary-rgb: 74, 144, 226;
+  --bs-link-color-rgb: 74, 144, 226;
+  --bs-link-hover-color-rgb: 53, 122, 189;
+  --bs-body-bg: #f4f6f8;
+  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+
+.btn-primary {
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-bg: #357abd;
+  --bs-btn-hover-border-color: #357abd;
+}
+
+
 html {
   font-size: 14px;
 }
