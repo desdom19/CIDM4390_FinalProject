@@ -123,9 +123,11 @@ public record RoiBar(string Name, string Label, bool IsNegative, decimal Left, d
     /// starts at the bar's right end, a negative label ends at the bar's left end. An ROI of 0
     /// has no bar, so its label starts at the zero line.
     /// </summary>
-    public string CssLabelStyle => IsNegative
+    public string CssLabelStyle => IsNegative 
         ? $"right: {CssPercent.Of(100 - Left)}; padding-right: 0.5rem"
         : $"left: {CssPercent.Of(Left + Width)}; padding-left: 0.5rem";
+
+        public string CssBarClass => IsNegative ? "bg-danger" : "bg-success";
 }
 
 /// <summary>Writes a percentage for an inline CSS style, e.g. 33.33%, always with a decimal point.</summary>
