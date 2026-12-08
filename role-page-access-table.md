@@ -3,7 +3,6 @@
 | Page | Logged out | Marketer | Admin |
 |---|---|---|---|
 | Home |  ✅ |  ✅ |  ✅ |
-| Privacy |  ✅ |  ✅ |  ✅ |
 | Dashboard |  ❌ |  ✅ |  ✅ |
 | Import CSV | ❌ | ❌ |  ✅ |
 | Campaigns |  ❌ |  ✅ |  ✅ |
